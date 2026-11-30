@@ -3789,6 +3789,10 @@ button {
     padding-top: 70px;
 }
 
+.settings-container .screen-4 {
+    padding-top: 0px;
+}
+
 .settings-container .screen-2 .settings-screen-scroll {
     position: relative;
     width: 854px;
@@ -3799,12 +3803,140 @@ button {
     overflow: hidden;
 }
 
-.settings-container .screen-2 .dialog-container {
+.settings-container .screen-4 .settings-screen-scroll {
+    position: relative;
+    width: 854px;
+    height: 480px;
+    box-sizing: border-box;
+    -webkit-box-sizing: border-box;
+    overflow: hidden;
+}
+
+.settings-container .screen-2 .dialog-container,
+.settings-container .screen-4 .dialog-container {
     min-height: 368px;
 }
 
 .settings-container .screen-2 .dialog-container>p {
     padding-bottom: 10px;
+}
+
+.settings-container .screen-4 .step-socials {
+    padding: 82px 60px 30px;
+    box-sizing: border-box;
+    -webkit-box-sizing: border-box;
+}
+
+.settings-container .screen-4 .social-intro {
+    padding: 12px 40px 0px;
+    font-size: 20px;
+    line-height: 1.2;
+    text-align: center;
+}
+
+.settings-container .screen-4 .social-media-container {
+    display: -webkit-box;
+    -webkit-box-pack: center;
+    padding: 12px 0px 0px;
+}
+
+.settings-container .screen-4 .social-media-container a {
+    position: relative;
+    display: block;
+    width: 200px;
+    height: 160px;
+    margin: 0 15px;
+    border-radius: 4px;
+    box-shadow: 0px 1px 4px 1px rgba(0, 0, 0, 0.35);
+}
+
+.settings-container .screen-4 .social-media-container a.selected {
+    box-shadow: 0px 0px 11px 1px #3c9000;
+}
+
+.settings-container .screen-4 .social-media-container .roseverse-button {
+    background: url(/img/roseverse-logo-button.png) center center no-repeat, #fff;
+}
+
+.settings-container .screen-4 .social-media-container .bsky-button {
+    background: url(/img/bluesky-logo-button.png) center center no-repeat, #1280ff;
+}
+
+.settings-container .screen-4 .social-media-container .checked-border {
+    display: none;
+    position: absolute;
+    top: -5px;
+    left: -5px;
+    width: 210px;
+    height: 170px;
+    background: url(/img/selected-border-social.png) no-repeat;
+}
+
+.settings-container .screen-4 .social-media-container a.selected .checked-border {
+    display: block;
+}
+
+.settings-container .screen-4 .step-bsky {
+    width: 854px;
+    min-height: 480px;
+    padding: 96px 60px 26px;
+    box-sizing: border-box;
+    -webkit-box-sizing: border-box;
+    background:
+        url(/img/bluesky-logo.png) center 100px no-repeat,
+        url(/img/bskymodal-bg.png) 0 0 no-repeat,
+        #084585;
+}
+
+.settings-container .screen-4 .step-bsky .form {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-box-align: center;
+    margin-top: 96px;
+    margin-bottom: 26px;
+}
+
+.settings-container .screen-4 .step-bsky .form input {
+    display: block;
+    width: 400px;
+    height: 50px;
+    margin: 10px 0px;
+    box-sizing: border-box;
+    -webkit-box-sizing: border-box;
+    border: 2px solid #afafaf;
+    border-radius: 5px;
+    font-size: 22px;
+    padding: 6px 10px;
+}
+
+.settings-container .screen-4 .step-bsky .form>p {
+    color: #fff;
+    font-size: 24px;
+    text-align: center;
+    margin-bottom: 10px;
+    max-width: 700px;
+    text-shadow: 0px 2px rgba(0, 0, 0, 0.4);
+}
+
+.settings-container .screen-4 .step-bsky .logged-in {
+    margin-top: 20px;
+}
+
+.settings-container .screen-4 .step-bsky .logged-in span {
+    display: block;
+    padding: 2px 0px;
+    font-size: 26px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.settings-container .screen-4 .step-bsky .logged-in .display-name {
+    font-size: 35px;
+}
+
+.settings-container .screen-4 .step-bsky .dialog-buttons {
+    padding-bottom: 0px;
 }
 
 .settings-container .label-setting {

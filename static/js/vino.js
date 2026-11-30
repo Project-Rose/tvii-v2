@@ -2382,11 +2382,317 @@ function initVinoHome() {
             );
         });
 
+        var screen4 = settings.find(".screen-4");
+        var socialsStep = screen4.find(".step-socials");
+        var bskyStep = screen4.find(".step-bsky");
+        var bskyCube = socialsStep.find(".bsky-button");
+        var roseCube = socialsStep.find(".roseverse-button");
+        var isSavingRose = false;
+        var bskyUsername = bskyStep.find("input.username");
+        var bskyPassword = bskyStep.find("input.password");
+        var bskyInputs = bskyUsername.add(bskyPassword);
+        var bskyLoginLabel = bskyStep.find(".log-in");
+        var bskyLoggedIn = bskyStep.find(".logged-in");
+        var bskyLogin = screen4.find(".settings-bsky-login");
+        var bskyLogout = screen4.find(".settings-bsky-logout");
+        var isSavingBsky = false;
+        var bskyReturnTimeout = null;
+
+        socialsStep.find(".social-intro").html(tvii.getLoc("vino.home.settings.socials.p1"));
+        bskyStep.find(".log-in").html(tvii.getLoc("vino.setup.bsky-login.p4"));
+        bskyLoggedIn.find(".label").text(tvii.getLoc("vino.setup.bsky-login.p5"));
+        bskyUsername.attr("placeholder", tvii.getLoc("vino.setup.bsky-login.p1"));
+        bskyPassword.attr("placeholder", tvii.getLoc("vino.setup.bsky-login.p2"));
+        bskyLogin.text(tvii.getLoc("vino.login"));
+        bskyLogout.text(tvii.getLoc("vino.logout"));
+
+        tvii.setClassHoverToEls(bskyLogin.add(bskyLogout));
+        var socialScroll = screen4.find(".settings-screen-scroll");
+        socialScroll.makeScrollContainer(false);
+
+        function showSocialsStep() {
+            window.clearTimeout(bskyReturnTimeout);
+            bskyStep.hide();
+            socialsStep.show();
+            socialScroll.scrollTop(0);
+        }
+
+        function showBskyStep() {
+            socialsStep.hide();
+            bskyStep.show();
+            socialScroll.scrollTop(0);
+        }
+
+        function showBskyState(bsky) {
+            var showAccount = bsky && bsky.linked && !bsky.expired;
+
+            bskyInputs.val("");
+
+            if (showAccount) {
+                bskyInputs.addClass("none");
+                bskyLoginLabel.addClass("none");
+                bskyLoggedIn.removeClass("none");
+                bskyLoggedIn.find(".display-name").text(bsky.display_name || "");
+                bskyLoggedIn.find(".handle").text(bsky.handle ? "@" + bsky.handle : "");
+                bskyLogin.addClass("none");
+            } else {
+                bskyInputs.removeClass("none");
+                bskyLoginLabel.removeClass("none");
+                bskyLoggedIn.addClass("none");
+                bskyLoggedIn.find(".display-name").text("");
+                bskyLoggedIn.find(".handle").text("");
+                bskyLogin.removeClass("none");
+            }
+
+            //Unlinking stays available while the stored session is expired.
+            if (bsky && bsky.linked) {
+                bskyLogout.removeClass("none");
+            } else {
+                bskyLogout.addClass("none");
+            }
+
+            //The cube carries the same state on the step behind this one
+            if (showAccount) {
+                bskyCube.addClass("selected");
+            } else {
+                bskyCube.removeClass("selected");
+            }
+        }
+
+        function showRoseverseState(enabled) {
+            if (enabled) {
+                roseCube.addClass("selected");
+            } else {
+                roseCube.removeClass("selected");
+            }
+        }
+
+        function requestSocialSettings() {
+            showBskyState(null);
+            showRoseverseState(true);
+            showSocialsStep();
+            vino.loading_setIconAppear(true);
+
+            tvii.sendXHR(
+                "GET",
+                "/api/v1/act/settings/social",
+                function (responseText) {
+                    vino.loading_setIconAppear(false);
+
+                    var result;
+                    try {
+                        result = JSON.parse(responseText);
+                    } catch (e) {
+                        result = null;
+                    }
+
+                    if (!result || result.status !== "success") {
+                        return tvii.alert(tvii.getLoc("vino.error.default_error"));
+                    }
+
+                    showBskyState(result.bsky);
+                    showRoseverseState(
+                        result.roseverse && result.roseverse.enabled
+                    );
+
+                    if (result.bsky && result.bsky.linked && result.bsky.expired) {
+                        tvii.alert(tvii.getLoc("vino.home.settings.socials.expired"));
+                    }
+                },
+                function () {
+                    vino.loading_setIconAppear(false);
+                    tvii.alert(tvii.getLoc("vino.error.default_error"));
+                }
+            );
+        }
+
+        bskyCube.on("click", function () {
+            if (!vino.navi_getRect()) {
+                vino.lyt_startTouchEffect();
+            }
+            vino.soundPlayVolume("SE_DECIDE", 30);
+
+            showBskyStep();
+        });
+
+        roseCube.on("click", function () {
+            if (isSavingRose) return;
+
+            if (!vino.navi_getRect()) {
+                vino.lyt_startTouchEffect();
+            }
+
+            var enabled = !roseCube.hasClass("selected");
+            var form = new FormData();
+            form.append("enabled", enabled ? "1" : "0");
+
+            isSavingRose = true;
+            vino.soundPlayVolume("SE_CHECK", 30);
+            vino.loading_setIconAppear(true);
+
+            tvii.sendXHRNoTimeout(
+                "POST",
+                "/api/v1/act/settings/social/roseverse",
+                function (responseText) {
+                    isSavingRose = false;
+                    vino.loading_setIconAppear(false);
+
+                    var result;
+                    try {
+                        result = JSON.parse(responseText);
+                    } catch (e) {
+                        result = null;
+                    }
+
+                    if (!result || result.status !== "success") {
+                        return tvii.alert(tvii.getLoc("vino.error.default_error"));
+                    }
+
+                    showRoseverseState(result.enabled);
+                },
+                function () {
+                    isSavingRose = false;
+                    vino.loading_setIconAppear(false);
+                    tvii.alert(tvii.getLoc("vino.error.default_error"));
+                },
+                null,
+                form
+            );
+        });
+
+        bskyLogin.on("click", function () {
+            if (isSavingBsky) return;
+
+            var username = bskyUsername.val();
+            var password = bskyPassword.val();
+
+            if (!username.length || !password.length) {
+                return tvii.alert(tvii.getLoc("vino.setup.bsky-login.p9"));
+            }
+
+            if (!vino.navi_getRect()) {
+                vino.lyt_startTouchEffect();
+            }
+
+            var form = new FormData();
+            form.append("username", username);
+            form.append("password", password);
+
+            isSavingBsky = true;
+            vino.soundPlayVolume("SE_DECIDE", 30);
+            vino.loading_setIconAppear(true);
+
+            tvii.sendXHRNoTimeout(
+                "POST",
+                "/api/v1/act/settings/social/bsky",
+                function (responseText) {
+                    isSavingBsky = false;
+                    vino.loading_setIconAppear(false);
+
+                    var result;
+                    try {
+                        result = JSON.parse(responseText);
+                    } catch (e) {
+                        result = null;
+                    }
+
+                    if (!result || result.status !== "success") {
+                        return tvii.alert(tvii.getLoc("vino.error.default_error"));
+                    }
+
+                    showBskyState({
+                        linked: true,
+                        handle: result.handle,
+                        display_name: result.display_name
+                    });
+
+                    bskyReturnTimeout = window.setTimeout(showSocialsStep, 1200);
+                },
+                function (request) {
+                    isSavingBsky = false;
+                    vino.loading_setIconAppear(false);
+
+                    var result;
+                    try {
+                        result = JSON.parse(request.responseText);
+                    } catch (e) {
+                        result = null;
+                    }
+
+                    if (result && result.status === "invalid_credentials") {
+                        return tvii.alert(tvii.getLoc("vino.setup.bsky-login.p6"));
+                    }
+
+                    if (result && result.status === "inactive_account") {
+                        return tvii.alert(tvii.getLoc("vino.setup.bsky-login.p8"));
+                    }
+
+                    tvii.alert(tvii.getLoc("vino.error.default_error"));
+                },
+                null,
+                form
+            );
+        });
+
+        bskyLogout.on("click", function () {
+            if (isSavingBsky) return;
+
+            if (!vino.navi_getRect()) {
+                vino.lyt_startTouchEffect();
+            }
+
+            if (
+                !tvii.confirm(
+                    tvii.getLoc("vino.setup.bsky-login.p7"),
+                    tvii.getLoc("vino.cancel"),
+                    tvii.getLoc("vino.logout")
+                )
+            ) {
+                return;
+            }
+
+            isSavingBsky = true;
+            vino.soundPlayVolume("SE_DECIDE", 30);
+            vino.loading_setIconAppear(true);
+
+            tvii.sendXHRNoTimeout(
+                "POST",
+                "/api/v1/act/settings/social/bsky/unlink",
+                function (responseText) {
+                    isSavingBsky = false;
+                    vino.loading_setIconAppear(false);
+
+                    var result;
+                    try {
+                        result = JSON.parse(responseText);
+                    } catch (e) {
+                        result = null;
+                    }
+
+                    if (!result || result.status !== "success") {
+                        return tvii.alert(tvii.getLoc("vino.error.default_error"));
+                    }
+
+                    showBskyState(null);
+                    showSocialsStep();
+                },
+                function () {
+                    isSavingBsky = false;
+                    vino.loading_setIconAppear(false);
+                    tvii.alert(tvii.getLoc("vino.error.default_error"));
+                },
+                null,
+                new FormData()
+            );
+        });
+
         settings.find(".button-settings").on("click", function () {
             var t = $(this);
             var type = t.attr("data-setting-type");
 
-            if (type !== "2") return alert(tvii.getLoc("vino.home.not_available_feature"));
+            if (type !== "2" && type !== "4") {
+                return alert(tvii.getLoc("vino.home.not_available_feature"));
+            }
 
             if (!vino.navi_getRect()) {
                 vino.lyt_startTouchEffect();
@@ -2395,8 +2701,13 @@ function initVinoHome() {
 
             settings.find(".screen-0").hide();
             settings.find(".menu-header span").text(t.text());
-            //Change TV Provider always reopens on the zipcode step
-            showZipStep();
+
+            if (type === "2") {
+                showZipStep();
+            } else {
+                requestSocialSettings();
+            }
+
             settings.find(".screen-" + type).show();
         })
 
@@ -2412,6 +2723,11 @@ function initVinoHome() {
 
             if (screen2.is(":visible") && providerStep.is(":visible")) {
                 showZipStep();
+                return;
+            }
+
+            if (screen4.is(":visible") && bskyStep.is(":visible")) {
+                showSocialsStep();
                 return;
             }
 

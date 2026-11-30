@@ -360,6 +360,310 @@ router.post(
     }
 );
 
+async function readBskyLinkState(settings: any): Promise<any> {
+    if (
+        !settings ||
+        !settings.bsky_username ||
+        !settings.bsky_auth_session_json
+    ) {
+        return { linked: false };
+    }
+
+    let session = null;
+
+    try {
+        session = JSON.parse(decrypt(settings.bsky_auth_session_json));
+    } catch (error) {
+        console.warn("Could not decrypt stored bsky session:", error);
+        //Stored, but unreadable. Treat it as linked so the user can relink.
+        return { linked: true, handle: null, display_name: null, expired: true };
+    }
+
+    const handle = session?.handle || null;
+    let displayName = null;
+    let expired = false;
+
+    try {
+        const bsky = new BskyClient();
+        await bsky.agent.resumeSession(session);
+
+        try {
+            const info = await bsky.agent.getProfile({ actor: session.did });
+            displayName = info.data.displayName || null;
+        } catch (profileError) {
+            console.log(
+                "Could not fetch bsky profile for settings:",
+                profileError
+            );
+        }
+    } catch (resumeError) {
+        console.log("Could not resume bsky session for settings:", resumeError);
+        expired = true;
+    }
+
+    return {
+        linked: true,
+        handle,
+        display_name: displayName,
+        expired,
+    };
+}
+
+router.get(
+    "/settings/social",
+    async (req: Request, res: Response): Promise<any> => {
+        try {
+            const token = parseServiceToken(req);
+
+            const account = await db("account")
+                .where({
+                    pid: token.pid,
+                    serial_number: token.serial_number,
+                    access_key: token.access_key,
+                })
+                .first();
+
+            if (!account) {
+                return res.status(200).json({ status: "no_account_yet" });
+            }
+
+            const settings = await db("settings")
+                .where({ pid: account.pid })
+                .first();
+
+            return res.status(200).json({
+                status: "success",
+                bsky: await readBskyLinkState(settings),
+                roseverse: { enabled: !!(settings && settings.roseverse_enabled) },
+            });
+        } catch (error) {
+            console.error("/settings/social error:", error);
+            return res.status(500).json({
+                status: "error",
+                error: "Internal server error",
+            });
+        }
+    }
+);
+
+router.post(
+    "/settings/social/bsky",
+    upload.none(),
+    async (req: Request, res: Response): Promise<any> => {
+        try {
+            const token = parseServiceToken(req);
+
+            const account = await db("account")
+                .where({
+                    pid: token.pid,
+                    serial_number: token.serial_number,
+                    access_key: token.access_key,
+                })
+                .first();
+
+            if (!account) {
+                return res.status(200).json({ status: "no_account_yet" });
+            }
+
+            const validationResult = z
+                .object({
+                    username: z.string().min(1).max(256),
+                    password: z.string().min(1).max(256),
+                })
+                .safeParse(req.body);
+
+            if (!validationResult.success) {
+                return res.status(400).json({
+                    status: "error",
+                    error: "Missing username or password",
+                });
+            }
+
+            const { username, password } = validationResult.data;
+
+            const bsky = new BskyClient();
+            let session;
+
+            try {
+                session = await bsky.login(username, password);
+            } catch (loginError) {
+                console.log(
+                    `Bluesky login failed from settings for PID ${account.pid}:`,
+                    loginError
+                );
+                return res.status(400).json({
+                    status: "invalid_credentials",
+                    error: "Could not log in with those credentials.",
+                });
+            }
+
+            if (!session || !session.active) {
+                return res.status(400).json({
+                    status: "inactive_account",
+                    error: "Account is not active.",
+                });
+            }
+
+            let displayName = null;
+
+            try {
+                const info = await bsky.agent.getProfile({ actor: session.did });
+                displayName = info.data.displayName || null;
+            } catch (profileError) {
+                console.log(
+                    "Could not fetch bsky profile after login:",
+                    profileError
+                );
+            }
+
+            const updated = await db("settings")
+                .where({ pid: account.pid })
+                .update({
+                    bsky_username: username,
+                    bsky_password_hashed: encrypt(password),
+                    bsky_auth_session_json: encrypt(JSON.stringify(session)),
+                });
+
+            if (!updated) {
+                console.warn(
+                    `No settings row to update for PID ${account.pid}`
+                );
+                return res.status(500).json({
+                    status: "error",
+                    error: "No settings to update.",
+                });
+            }
+
+            console.log(`Bluesky account linked for PID ${account.pid}`);
+
+            return res.status(200).json({
+                status: "success",
+                handle: session.handle,
+                display_name: displayName,
+            });
+        } catch (error) {
+            console.error("/settings/social/bsky error:", error);
+            return res.status(500).json({
+                status: "error",
+                error: "Internal server error",
+            });
+        }
+    }
+);
+
+router.post(
+    "/settings/social/roseverse",
+    upload.none(),
+    async (req: Request, res: Response): Promise<any> => {
+        try {
+            const token = parseServiceToken(req);
+
+            const account = await db("account")
+                .where({
+                    pid: token.pid,
+                    serial_number: token.serial_number,
+                    access_key: token.access_key,
+                })
+                .first();
+
+            if (!account) {
+                return res.status(200).json({ status: "no_account_yet" });
+            }
+
+            const validationResult = z
+                .object({
+                    enabled: z.enum(["0", "1"]),
+                })
+                .safeParse(req.body);
+
+            if (!validationResult.success) {
+                return res.status(400).json({
+                    status: "error",
+                    error: "Invalid toggle value",
+                });
+            }
+
+            const enabled = validationResult.data.enabled === "1";
+
+            const updated = await db("settings")
+                .where({ pid: account.pid })
+                .update({ roseverse_enabled: enabled ? 1 : 0 });
+
+            if (!updated) {
+                console.warn(
+                    `No settings row to update for PID ${account.pid}`
+                );
+                return res.status(500).json({
+                    status: "error",
+                    error: "No settings to update.",
+                });
+            }
+
+            console.log(
+                `Roseverse crossposting ${enabled ? "enabled" : "disabled"} for PID ${account.pid}`
+            );
+
+            return res.status(200).json({ status: "success", enabled });
+        } catch (error) {
+            console.error("/settings/social/roseverse error:", error);
+            return res.status(500).json({
+                status: "error",
+                error: "Internal server error",
+            });
+        }
+    }
+);
+
+router.post(
+    "/settings/social/bsky/unlink",
+    upload.none(),
+    async (req: Request, res: Response): Promise<any> => {
+        try {
+            const token = parseServiceToken(req);
+
+            const account = await db("account")
+                .where({
+                    pid: token.pid,
+                    serial_number: token.serial_number,
+                    access_key: token.access_key,
+                })
+                .first();
+
+            if (!account) {
+                return res.status(200).json({ status: "no_account_yet" });
+            }
+
+            const updated = await db("settings")
+                .where({ pid: account.pid })
+                .update({
+                    bsky_username: null,
+                    bsky_password_hashed: null,
+                    bsky_auth_session_json: null,
+                });
+
+            if (!updated) {
+                console.warn(
+                    `No settings row to update for PID ${account.pid}`
+                );
+                return res.status(500).json({
+                    status: "error",
+                    error: "No settings to update.",
+                });
+            }
+
+            console.log(`Bluesky account unlinked for PID ${account.pid}`);
+
+            return res.status(200).json({ status: "success" });
+        } catch (error) {
+            console.error("/settings/social/bsky/unlink error:", error);
+            return res.status(500).json({
+                status: "error",
+                error: "Internal server error",
+            });
+        }
+    }
+);
+
 router.get("/reminders", async (req: Request, res: Response): Promise<any> => {
     console.log("hi aroma plugin", req);
     try {

@@ -181,6 +181,8 @@ tvii.locFile = {
     "vino.home.not_available_actor_feature": "La fonction pour voir l'info de l'acteur/actrice \n n'est pas encore disponible. \n\nPour obtenir du soutien, visitez notre\nsite Web au https://projectrose.cafe",
     "vino.home.settings.provider_changed": "Votre fournisseur de services TV a changé.\n\nNintendo TVii va redémarrer\npour appliquer vos nouveaux paramètres.",
     "vino.home.settings.provider_relaunch": "Votre fournisseur de services TV a changé.\n\nVeuillez fermer puis redémarrer Nintendo TVii\npour appliquer vos nouveaux paramètres.",
+    "vino.home.settings.socials.p1": "Nintendo TVii vous permet de publier des commentaires sur les programmes TV ou les services de streaming que vous regardez.<br>Vos commentaires peuvent ensuite être partagés automatiquement sur Roséverse et Bluesky.<br><br>Pour activer le partage de commentaires, sélectionnez les réseaux sociaux que vous souhaitez configurer.",
+    "vino.home.settings.socials.expired": "Votre session Bluesky a expiré.\n\nVeuillez vous reconnecter.",
 
     "vino.home.program.details_label": "Détails",
     "vino.home.program.button.view_future_airing": "Voir les émissions à venir",

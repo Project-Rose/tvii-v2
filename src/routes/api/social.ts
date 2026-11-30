@@ -255,7 +255,6 @@ router.post(
     "/postsAlt",
     upload.none(),
     async (req: Request, res: Response): Promise<any> => {
-        const userSettingsMiiverse = true; // FIXME: THIS IS TEMPORARY!!!!!!!!!!!!!!!!!!
         try {
             const token = parseServiceToken(req);
 
@@ -607,7 +606,7 @@ router.post(
                 const olvParamPack = req.get("x-nintendo-parampack");
                 const olvUserAgent = req.get("x-nintendo-olv-user-agent");
 
-                if (userSettingsMiiverse && olvApiUrl && olvServiceToken && olvParamPack && olvUserAgent) {
+                if (userSettings.roseverse_enabled && olvApiUrl && olvServiceToken && olvParamPack && olvUserAgent) {
                     const form = new FormData();
 
                     console.log(postForm)
