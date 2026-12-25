@@ -1082,6 +1082,15 @@ var tvii = {
         // key to store last download time
         var LS_KEY = "title_image_last_download";
 
+       // check if title image is enabled
+        var TITLE_IMAGE_ENABLED = $("body").attr("data-title-image-enabled") === "true";
+
+        if (!TITLE_IMAGE_ENABLED) {
+            vino.title_clearImage();
+            vino.ls_setItem(LS_KEY, "0");
+            return;
+        }
+
         // current time
         var now = Date.now();
 

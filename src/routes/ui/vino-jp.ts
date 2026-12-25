@@ -2,6 +2,7 @@ import express, { type Request, type Response, type Router } from "express";
 import { join } from "path";
 import { parseServiceToken } from "../../utils/serviceToken.ts";
 import { db } from "../..//utils/db.ts";
+import { env } from "../../env.ts";
 import { getRegion } from "../..//utils/other.ts";
 import Mii from "@pretendonetwork/mii-js";
 
@@ -44,7 +45,8 @@ router.get("/setup.html", async (req: Request, res: Response): Promise<any> => {
         pid: token.pid,
         country: token.country,
         lang: lang,
-        region: getRegion(token.country!)
+        region: getRegion(token.country!),
+        title_image_enabled: env.VINO_JP_TITLE_IMAGE_ENABLED
     });
 });
 
@@ -178,6 +180,7 @@ router.get("/index.html", async (req: Request, res: Response): Promise<any> => {
         tv_provider_id: account.tv_provider_id,
         utc_offset: account.utc_offset,
         lang: lang,
+        title_image_enabled: env.VINO_JP_TITLE_IMAGE_ENABLED,
     });
 });
 
