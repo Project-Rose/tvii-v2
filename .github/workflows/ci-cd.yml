@@ -1,0 +1,66 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [dev, prod]
+  pull_request:
+    branches: [dev, prod]
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.5
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Type check
+        run: bunx tsc --noEmit
+        continue-on-error: true
+
+  deploy-dev:
+    needs: ci
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/dev' && github.event_name == 'push'
+    concurrency: deploy-tvii-dev
+
+    steps:
+      - name: Deploy to dev
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT }}
+          script: |
+            git -C /home/rose/tvii/tvii-jp-d1 fetch origin dev
+            git -C /home/rose/tvii/tvii-jp-d1 reset --hard origin/dev
+            sudo -u rose /home/rose/.bun/bin/bun install --production --cwd /home/rose/tvii/tvii-jp-d1
+            sudo -u rose /home/rose/.nvm/versions/node/v24.12.0/bin/pm2 restart tvii-jp-d1
+
+  deploy-prod:
+    needs: ci
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/prod' && github.event_name == 'push'
+    concurrency: deploy-tvii-prod
+
+    steps:
+      - name: Deploy to prod
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT }}
+          script: |
+            git -C /home/rose/tvii/tvii-jp-l1 fetch origin prod
+            git -C /home/rose/tvii/tvii-jp-l1 reset --hard origin/prod
+            sudo -u rose /home/rose/.bun/bin/bun install --production --cwd /home/rose/tvii/tvii-jp-l1
+            sudo -u rose /home/rose/.nvm/versions/node/v24.12.0/bin/pm2 restart tvii-jp-l1
