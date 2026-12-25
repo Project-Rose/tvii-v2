@@ -40,9 +40,9 @@ jobs:
           key: ${{ secrets.VPS_SSH_KEY }}
           port: ${{ secrets.VPS_PORT }}
           script: |
-            git -C /home/rose/tvii/tvii-us-d1 fetch origin dev
-            git -C /home/rose/tvii/tvii-us-d1 reset --hard origin/dev
-            sudo -u rose /home/rose/.bun/bin/bun install --production --cwd /home/rose/tvii/tvii-us-d1
+            git -C /home/rose/tvii/tvii-jp-d1 fetch origin dev
+            git -C /home/rose/tvii/tvii-jp-d1 reset --hard origin/dev
+            sudo -u rose /home/rose/.bun/bin/bun install --production --cwd /home/rose/tvii/tvii-jp-d1
             sudo -u rose /home/rose/.nvm/versions/node/v24.12.0/bin/pm2 restart tvii-jp-d1
 
   deploy-prod:
@@ -60,7 +60,7 @@ jobs:
           key: ${{ secrets.VPS_SSH_KEY }}
           port: ${{ secrets.VPS_PORT }}
           script: |
-            git -C /home/rose/tvii/tvii-l1 fetch origin prod
-            git -C /home/rose/tvii/tvii-l1 reset --hard origin/prod
-            sudo -u rose /home/rose/.bun/bin/bun install --production --cwd /home/rose/tvii/tvii-l1
-            sudo -u rose /home/rose/.nvm/versions/node/v24.12.0/bin/pm2 restart tvii-l1
+            git -C /home/rose/tvii/tvii-jp-l1 fetch origin prod
+            git -C /home/rose/tvii/tvii-jp-l1 reset --hard origin/prod
+            sudo -u rose /home/rose/.bun/bin/bun install --production --cwd /home/rose/tvii/tvii-jp-l1
+            sudo -u rose /home/rose/.nvm/versions/node/v24.12.0/bin/pm2 restart tvii-jp-l1
