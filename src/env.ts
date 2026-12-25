@@ -8,6 +8,7 @@ export const env = createEnv({
     VINO_JP_CONFIG_ENV: z.enum(["dev", "stg", "prod"]),
     VINO_JP_TOKEN_SECRET: z.string(),
     VINO_JP_SITE_URL: z.string(),
+    VINO_JP_TITLE_IMAGE_ENABLED: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
     VINO_JP_CONFIG_DB_HOST: z.string(),
     VINO_JP_CONFIG_DB_PORT: z.coerce.number().int().min(1).max(65535),
     VINO_JP_CONFIG_DB_USERNAME: z.string(),
